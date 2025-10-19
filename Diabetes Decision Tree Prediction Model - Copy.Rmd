@@ -1,0 +1,95 @@
+---
+title: "DIABETES DECISION TREE PREDICTION MODEL"
+author: "Enock Bereka"
+date: "2024-12-12"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#Load the required library and the dataset
+library(tidyverse)
+diabetes <- read_csv("C:/Users/PC/OneDrive/Desktop/Data Science/Datasets/diabetes.csv")
+view(diabetes)
+#Divide the dataset into training and testing sets.
+set.seed(2)
+split <- sample(2, nrow(diabetes), prob = c(0.7, 0.3), replace = TRUE)
+training <- diabetes[split == 1,]
+testing <- diabetes[split == 2,]
+
+#Build the decision tree model
+
+library(rpart)
+model <- rpart(Outcome~., data = training, method = "class")
+summary(model)
+#This summary outlines a model that prioritizes Glucose and BMI
+#heavily for prediction, capturing both non-linear and linear 
+#relationships through recursive splits based on model criteria
+#The tree depth suggests moderate complexity, with nodes splitting
+#on factors primarily around glucose levels, BMI, and age.
+#Lets visualize the model
+#Margin is used to adjust the size of the plot for viewing labels.
+
+# Plot the decision tree
+library(rpart.plot)
+rpart.plot(model, 
+           type = 3, 
+           extra = 101, 
+           fallen.leaves = TRUE,
+           cex = 0.6)
+
+#Making Predictions
+predictions <- predict(model, newdata=testing, 
+                       type = "class")
+results <- data.frame(Actual = testing$Outcome,
+                      Predicted = predictions)
+print(head(results))
+
+# Model Evaluation
+results <- table(Predicted = predictions,  
+                 Actual = testing$Outcome) 
+
+print(results)
+
+#Accuracy
+((54+128)/(128+54+24+30))*100
+
+#Precision
+((54)/(54+24))*100
+
+#Recall
+(54/(54+30))*100
+
+#F1 Score
+((69.23*64.29)/(69.23+64.29))*2
+
+# Prune the tree to avoid overfitting
+pruned_tree <- prune(model, 
+                     cp = 0.01) # Adjust complexity parameter
+#I went on to prune my decision tree to avoid overfitting
+# Visualize the pruned tree
+rpart.plot(pruned_tree, 
+           type = 3, 
+           extra = 101, 
+           fallen.leaves = TRUE,
+           cex = 0.5)
+
+# Use grid search or manual tuning to find optimal hyperparameters
+tuned_tree <- rpart(Outcome ~ .,data = training, 
+                    method = "class", 
+                    control = rpart.control(cp = 0.01, 
+                                            minsplit = 20, 
+                                            maxdepth = 5))
+
+# Visualize the tuned tree
+rpart.plot(tuned_tree, 
+           type = 3, 
+           extra = 101, 
+           fallen.leaves = TRUE,
+           cex = 0.6)
+
+```
+
